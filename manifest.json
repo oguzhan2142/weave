@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Weave - Multi-Page Reader",
+  "version": "1.0.0",
+  "description": "Transform multiple web pages into clean Markdown format with link selection and batch processing",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "offscreen",
+    "downloads"
+  ],
+  "host_permissions": [
+    "*://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Weave - Select & Convert Links"
+  }
+}
