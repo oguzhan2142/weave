@@ -7,6 +7,7 @@ const Popup = () => {
   const [urlQueue, setUrlQueue] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processedCount, setProcessedCount] = useState(0);
+  const [copyStatus, setCopyStatus] = useState('');
 
   useEffect(() => {
     loadUrlQueue();
@@ -80,6 +81,7 @@ const Popup = () => {
 
     setIsProcessing(true);
     setProcessedCount(0);
+    setCopyStatus('');
 
     try {
       const results = await chrome.runtime.sendMessage({
@@ -89,6 +91,12 @@ const Popup = () => {
       });
 
       if (results.success) {
+        if (outputFormat === 'markdownString' && results.markdown) {
+          await navigator.clipboard.writeText(results.markdown);
+          setCopyStatus('Copied to clipboard!');
+          setTimeout(() => setCopyStatus(''), 3000);
+        }
+
         // Clear queue after successful processing
         await clearQueue();
       }
@@ -165,7 +173,19 @@ const Popup = () => {
             >
               📦 Download as ZIP
             </button>
+            <button
+              className="process-button copy"
+              onClick={() => processUrls('markdownString')}
+            >
+              📋 Copy to Clipboard
+            </button>
           </>
+        )}
+
+        {copyStatus && (
+          <div className="status-message success">
+            {copyStatus}
+          </div>
         )}
 
         {isProcessing && (
