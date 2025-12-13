@@ -41,17 +41,43 @@ const Popup = () => {
     }
   };
 
+  const turnOffSelectionMode = async () => {
+    try {
+      // Get the tab ID from storage to ensure we disable it on the right tab
+      const result = await chrome.storage.local.get(['selectionMode']);
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+      let tabIdToDisable = null;
+      if (result.selectionMode && result.selectionMode.tabId) {
+        tabIdToDisable = result.selectionMode.tabId;
+      } else if (isSelectionMode && activeTab) {
+        tabIdToDisable = activeTab.id;
+      }
+
+      if (tabIdToDisable) {
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tabIdToDisable },
+            function: disableSelectionMode
+          });
+        } catch (error) {
+          console.error('Failed to disable selection mode on content script:', error);
+        }
+      }
+    } catch (err) {
+      console.error('Error during selection mode cleanup:', err);
+    }
+
+    // Always clear storage state and UI
+    await chrome.storage.local.remove(['selectionMode']);
+    setIsSelectionMode(false);
+  };
+
   const toggleSelectionMode = async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
     if (isSelectionMode) {
-      // Disable selection mode
-      await chrome.storage.local.remove(['selectionMode']);
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        function: disableSelectionMode
-      });
-      setIsSelectionMode(false);
+      await turnOffSelectionMode();
     } else {
       // Enable selection mode
       await chrome.storage.local.set({
@@ -99,6 +125,9 @@ const Popup = () => {
 
         // Clear queue after successful processing
         await clearQueue();
+
+        // Disable selection mode and cleanup
+        await turnOffSelectionMode();
       }
     } catch (error) {
       console.error('Processing failed:', error);
