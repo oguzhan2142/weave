@@ -8,7 +8,9 @@ class BackgroundService {
 
   setupMessageHandlers() {
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-      if (request.action === 'addUrl') {
+      if (request.action === 'getTabId') {
+        sendResponse({ tabId: sender.tab.id });
+      } else if (request.action === 'addUrl') {
         this.addUrlToQueue(request.url, request.title);
         sendResponse({ success: true });
       } else if (request.action === 'processUrls') {

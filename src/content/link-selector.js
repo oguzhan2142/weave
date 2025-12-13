@@ -129,7 +129,12 @@
         if (typeof chrome !== 'undefined' && chrome.storage) {
           chrome.storage.local.get(['selectionMode'], function(result) {
             if (result.selectionMode && result.selectionMode.enabled) {
-              self.enableSelectionMode();
+              // Verify if this is the active tab for selection mode
+              chrome.runtime.sendMessage({ action: 'getTabId' }, function(response) {
+                if (response && response.tabId === result.selectionMode.tabId) {
+                  self.enableSelectionMode();
+                }
+              });
             }
           });
         }
