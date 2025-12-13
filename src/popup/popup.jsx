@@ -33,19 +33,29 @@ const Popup = () => {
 
   const checkSelectionMode = async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const result = await chrome.storage.local.get(['selectionMode']);
+    const result = await chrome.storage.local.get(['activeTabIds', 'selectionMode']);
 
-    if (result.selectionMode && result.selectionMode.tabId === tab.id) {
+    // Migration/Cleanup for old selectionMode
+    if (result.selectionMode) {
+      await chrome.storage.local.remove(['selectionMode']);
+    }
+
+    const activeTabIds = result.activeTabIds || [];
+    if (activeTabIds.includes(tab.id)) {
       setIsSelectionMode(true);
     }
   };
 
   const toggleSelectionMode = async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const result = await chrome.storage.local.get(['activeTabIds']);
+    let activeTabIds = result.activeTabIds || [];
 
     if (isSelectionMode) {
       // Disable selection mode
-      await chrome.storage.local.remove(['selectionMode']);
+      activeTabIds = activeTabIds.filter(id => id !== tab.id);
+      await chrome.storage.local.set({ activeTabIds });
+
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         function: disableSelectionMode
@@ -53,9 +63,11 @@ const Popup = () => {
       setIsSelectionMode(false);
     } else {
       // Enable selection mode
-      await chrome.storage.local.set({
-        selectionMode: { enabled: true, tabId: tab.id }
-      });
+      if (!activeTabIds.includes(tab.id)) {
+        activeTabIds.push(tab.id);
+      }
+      await chrome.storage.local.set({ activeTabIds });
+
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         function: enableSelectionMode

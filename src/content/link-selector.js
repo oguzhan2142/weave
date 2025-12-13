@@ -4,6 +4,7 @@
   class LinkSelector {
     constructor() {
       this.isSelectionMode = false;
+      this.tabId = null;
       this.selectedLinks = new Set();
       this.setupEventListeners();
       this.injectStyles();
@@ -126,10 +127,16 @@
     checkInitialSelectionState() {
       var self = this;
       try {
-        if (typeof chrome !== 'undefined' && chrome.storage) {
-          chrome.storage.local.get(['selectionMode'], function(result) {
-            if (result.selectionMode && result.selectionMode.enabled) {
-              self.enableSelectionMode();
+        if (typeof chrome !== 'undefined' && chrome.runtime) {
+          chrome.runtime.sendMessage({ action: 'getTabId' }, function(response) {
+            if (response && response.tabId) {
+              self.tabId = response.tabId;
+              chrome.storage.local.get(['activeTabIds'], function(result) {
+                const activeTabIds = result.activeTabIds || [];
+                if (activeTabIds.includes(self.tabId)) {
+                  self.enableSelectionMode();
+                }
+              });
             }
           });
         }
@@ -253,8 +260,12 @@
       // ESC to exit selection mode
       if (e.key === 'Escape') {
         this.disableSelectionMode();
-        if (typeof chrome !== 'undefined' && chrome.storage) {
-          chrome.storage.local.remove(['selectionMode']);
+        if (typeof chrome !== 'undefined' && chrome.storage && this.tabId) {
+          chrome.storage.local.get(['activeTabIds'], function(result) {
+            let activeTabIds = result.activeTabIds || [];
+            activeTabIds = activeTabIds.filter(id => id !== this.tabId);
+            chrome.storage.local.set({ activeTabIds: activeTabIds });
+          }.bind(this));
         }
       }
     }.bind(this);
