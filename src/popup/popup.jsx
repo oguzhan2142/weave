@@ -123,9 +123,6 @@ const Popup = () => {
           setTimeout(() => setCopyStatus(''), 3000);
         }
 
-        // Clear queue after successful processing
-        await clearQueue();
-
         // Disable selection mode and cleanup
         await turnOffSelectionMode();
       }
