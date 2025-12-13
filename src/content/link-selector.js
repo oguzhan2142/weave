@@ -153,6 +153,7 @@
 
     disableSelectionMode() {
       this.isSelectionMode = false;
+      this.selectedLinks.clear();
       document.body.style.cursor = 'default';
       this.removeAllHighlights();
       this.hideSelectionIndicator();
@@ -170,9 +171,9 @@
     }
 
     removeAllHighlights() {
-      var highlighted = document.querySelectorAll('.weave-link-highlight, .weave-link-hover');
+      var highlighted = document.querySelectorAll('.weave-link-highlight, .weave-link-hover, .weave-link-selected');
       highlighted.forEach(function(el) {
-        el.classList.remove('weave-link-highlight', 'weave-link-hover');
+        el.classList.remove('weave-link-highlight', 'weave-link-hover', 'weave-link-selected');
       });
     }
 
