@@ -101,11 +101,17 @@ const Popup = () => {
       });
 
       if (results.success) {
+        if (outputFormat === 'markdownString' && results.markdown) {
+          await navigator.clipboard.writeText(results.markdown);
+          // Optional: Show a toast or feedback here
+          alert('Content copied to clipboard!');
+        }
         // Clear queue after successful processing
         await clearQueue();
       }
     } catch (error) {
       console.error('Processing failed:', error);
+      alert('Processing failed: ' + error.message);
     } finally {
       setIsProcessing(false);
     }
@@ -176,6 +182,12 @@ const Popup = () => {
               onClick={() => processUrls('zip')}
             >
               📦 Download as ZIP
+            </button>
+            <button
+              className="process-button copy"
+              onClick={() => processUrls('markdownString')}
+            >
+              📋 Copy to Clipboard
             </button>
           </>
         )}

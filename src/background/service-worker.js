@@ -138,11 +138,14 @@ class BackgroundService {
       // Generate and download output
       if (outputFormat === 'unified') {
         await this.downloadUnifiedMarkdown(results);
+        return { success: true, count: results.length };
+      } else if (outputFormat === 'markdownString') {
+        const markdown = this.generateUnifiedMarkdownString(results);
+        return { success: true, count: results.length, markdown };
       } else {
         await this.downloadZip(results);
+        return { success: true, count: results.length };
       }
-
-      return { success: true, count: results.length };
 
     } catch (error) {
       console.error('Batch processing failed:', error);
@@ -150,7 +153,7 @@ class BackgroundService {
     }
   }
 
-  async downloadUnifiedMarkdown(results) {
+  generateUnifiedMarkdownString(results) {
     let unifiedMarkdown = '# Weave: Collected Articles\n\n';
     unifiedMarkdown += `*Generated on ${new Date().toLocaleString()}*\n\n`;
     unifiedMarkdown += `---\n\n`;
@@ -163,6 +166,11 @@ class BackgroundService {
       unifiedMarkdown += result.markdown;
       unifiedMarkdown += '\n\n---\n\n';
     }
+    return unifiedMarkdown;
+  }
+
+  async downloadUnifiedMarkdown(results) {
+    const unifiedMarkdown = this.generateUnifiedMarkdownString(results);
 
     const blob = new Blob([unifiedMarkdown], { type: 'text/markdown;charset=utf-8' });
     const filename = `weave-collection-${Date.now()}.md`;
